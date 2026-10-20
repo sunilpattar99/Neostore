@@ -16,7 +16,18 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+from users.views import (
+    RegisterView, LoginView, ProfileView,
+    PasswordResetRequestView, PasswordResetConfirmView,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('register/', RegisterView.as_view(), name='register'),
+    path('login/', LoginView.as_view(), name='login'),
+    path('login/refresh/', TokenRefreshView.as_view(), name='login-refresh'),
+    path('profile/', ProfileView.as_view(), name='profile'),
+    path('reset-password/', PasswordResetRequestView.as_view(), name='reset-password'),
+    path('reset-password-confirm/', PasswordResetConfirmView.as_view(), name='reset-password-confirm')
 ]
