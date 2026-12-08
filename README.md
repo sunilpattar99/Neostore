@@ -15,3 +15,10 @@ A full-stack e-commerce backend built with Django REST Framework, developed as a
 - GET/PATCH /api/users/profile/
 - POST /api/users/reset-password/
 - POST /api/users/reset-password-confirm/
+
+## Product Catalog
+- `GET  /api/catalog/products/` list (supports `?search=`, `?category=`, `?min_price=`, `?max_price=`, `?in_stock=`, `?ordering=price`, `?page=`)
+- `GET  /api/catalog/products/<slug>/` product details
+- `POST/PUT/PATCH/DELETE /api/catalog/products/` admin only
+- `GET  /api/catalog/categories/` and `/api/catalog/categories/<slug>/products/`
+- Seed sample data: `python manage.py seed_catalog` (use `--clear` to reset)
