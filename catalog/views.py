@@ -10,6 +10,10 @@ from .models import Category, Product
 from .permissions import IsAdminOrReadOnly
 from .serializers import CategorySerializer, ProductSerializer
 
+from django.db.models import ProtectedError
+from rest_framework import status
+from rest_framework.response import Response
+
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
@@ -28,6 +32,16 @@ class CategoryViewSet(viewsets.ModelViewSet):
         page = self.paginate_queryset(queryset)
         serializer = ProductSerializer(page, many=True, context={'request': request})
         return self.get_paginated_response(serializer.data)
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": "Cannot delete a category that still has products. "
+                           "Move or delete its products first."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
 
 class ProductViewSet(viewsets.ModelViewSet):
