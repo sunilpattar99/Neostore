@@ -22,3 +22,19 @@ A full-stack e-commerce backend built with Django REST Framework, developed as a
 - `POST/PUT/PATCH/DELETE /api/catalog/products/` admin only
 - `GET  /api/catalog/categories/` and `/api/catalog/categories/<slug>/products/`
 - Seed sample data: `python manage.py seed_catalog` (use `--clear` to reset)
+
+## Cart & Checkout
+All endpoints require a JWT (`Authorization: Bearer <access>`).
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /api/cart/ | View cart (served from cache when warm) |
+| DELETE | /api/cart/ | Clear cart |
+| POST | /api/cart/items/ | Add item `{product_id, quantity}` |
+| PATCH | /api/cart/items/<product_id>/ | Change quantity |
+| DELETE | /api/cart/items/<product_id>/ | Remove item |
+| POST | /api/cart/checkout/ | Create checkout draft with shipping address |
+| GET | /api/cart/checkout/<id>/ | View own draft |
+
+Caching: set `REDIS_URL` in `.env` to use Redis; otherwise local memory is used.
+Benchmark: `python manage.py bench_cart`
