@@ -2,7 +2,9 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from .models import CartItem, Cart
+from .models import CartItem, Cart, CheckoutDraft
+from django.core.validators import RegexValidator
+
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -51,3 +53,29 @@ class AddToCartSerializer(serializers.Serializer):
 
 class UpdateQuantitySerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1)
+
+class CheckoutInputSerializer(serializers.Serializer):
+    shipping_name = serializers.CharField(max_length=100)
+    shipping_phone = serializers.CharField(
+        max_length=15,
+        validators=[RegexValidator(r'^\d{10}$', 'Enter a 10-digit phone number.')],
+    )
+    shipping_address = serializers.CharField()
+    city = serializers.CharField(max_length=60)
+    postal_code = serializers.CharField(
+        max_length=10,
+        validators=[RegexValidator(r'^\d{6}$', 'Enter a valid 6-digit PIN code.')],
+    )
+
+
+class CheckoutDraftSerializer(serializers.ModelSerializer):
+    is_expired = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = CheckoutDraft
+        fields = [
+            'id', 'shipping_name', 'shipping_phone', 'shipping_address',
+            'city', 'postal_code', 'items_snapshot', 'total_amount',
+            'status', 'is_expired', 'created_at', 'expires_at',
+        ]
+        read_only_fields = fields

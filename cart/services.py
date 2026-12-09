@@ -6,10 +6,15 @@ from django.db.models import Prefetch
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.renderers import JSONRenderer
 
+from datetime import timedelta
+from decimal import Decimal
+
+from django.utils import timezone
+
 from catalog.models import Product
 
 from .exceptions import InsufficientStock
-from .models import Cart, CartItem
+from .models import Cart, CartItem, CheckoutDraft
 from .serializers import CartSerializer
 
 CART_CACHE_TTL = 60 * 10      # 10 minutes
@@ -133,3 +138,53 @@ def clear_cart(user):
         CartItem.objects.filter(cart__user=user).delete()
 
     invalidate_cart_cache(user.pk)
+
+# ---------- checkout ----------
+CHECKOUT_TTL_MINUTES = 30
+
+
+def create_checkout_draft(user, shipping):
+    """
+    Validate the cart against *fresh* DB data (never the cache), snapshot the
+    prices, and expire any earlier draft. Stock is NOT deducted here.
+    """
+    with transaction.atomic():
+        cart = get_or_create_cart(user)
+        items = list(
+            CartItem.objects.filter(cart=cart).select_related('product').order_by('added_at')
+        )
+        if not items:
+            raise ValidationError({'cart': 'Your cart is empty.'})
+
+        snapshot, total = [], Decimal('0.00')
+        for item in items:
+            product = item.product
+            if not product.is_active:
+                raise ValidationError(
+                    {'cart': f"'{product.name}' is no longer available. Remove it to continue."}
+                )
+            if item.quantity > product.stock:
+                raise InsufficientStock(
+                    f"Only {product.stock} unit(s) of '{product.name}' in stock."
+                )
+            line_total = product.price * item.quantity
+            total += line_total
+            snapshot.append({
+                'product_id': product.pk,
+                'name': product.name,
+                'unit_price': str(product.price),
+                'quantity': item.quantity,
+                'line_total': str(line_total),
+            })
+
+        CheckoutDraft.objects.filter(
+            user=user, status=CheckoutDraft.Status.DRAFT,
+        ).update(status=CheckoutDraft.Status.EXPIRED)
+
+        return CheckoutDraft.objects.create(
+            user=user,
+            items_snapshot=snapshot,
+            total_amount=total,
+            expires_at=timezone.now() + timedelta(minutes=CHECKOUT_TTL_MINUTES),
+            **shipping,
+        )

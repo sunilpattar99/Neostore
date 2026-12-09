@@ -1,12 +1,16 @@
 from django.shortcuts import render
 
 # Create your views here.
-from rest_framework import permissions, status
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .serializers import AddToCartSerializer, UpdateQuantitySerializer
+from .models import CheckoutDraft
+from .serializers import (
+    AddToCartSerializer, UpdateQuantitySerializer,
+    CheckoutInputSerializer, CheckoutDraftSerializer,
+)
 
 
 class CartView(APIView):
@@ -43,3 +47,21 @@ class CartItemDetailView(APIView):
 
     def delete(self, request, product_id):
         return Response(services.remove_item(request.user, product_id))
+
+class CheckoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = CheckoutInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        draft = services.create_checkout_draft(request.user, serializer.validated_data)
+        return Response(CheckoutDraftSerializer(draft).data, status=status.HTTP_201_CREATED)
+
+
+class CheckoutDetailView(generics.RetrieveAPIView):
+    serializer_class = CheckoutDraftSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        # Users can only ever see their own drafts
+        return CheckoutDraft.objects.filter(user=self.request.user)
