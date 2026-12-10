@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'users',
     'catalog',
     'cart',
+    'orders',
+    'payments',
 ]
 
 MIDDLEWARE = [
@@ -186,3 +188,9 @@ else:
             'LOCATION': 'neostore-local',
         }
     }
+
+# ---------- Orders & payments ----------
+ORDER_PAYMENT_WINDOW_MINUTES = config('ORDER_PAYMENT_WINDOW_MINUTES', default=30, cast=int)
+PAYMENT_GATEWAY = config('PAYMENT_GATEWAY', default='mock')
+PAYMENT_WEBHOOK_SECRET = config('PAYMENT_WEBHOOK_SECRET', default='dev-webhook-secret-change-me')
+DEFAULT_FROM_EMAIL = 'NeoStore <no-reply@neostore.com>'
