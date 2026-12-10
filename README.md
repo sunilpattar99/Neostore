@@ -38,3 +38,20 @@ All endpoints require a JWT (`Authorization: Bearer <access>`).
 
 Caching: set `REDIS_URL` in `.env` to use Redis; otherwise local memory is used.
 Benchmark: `python manage.py bench_cart`
+
+## Orders & Payments
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/orders/ | Create order from `{checkout_id}` (reserves stock, idempotent) |
+| GET | /api/orders/ | My orders (`?status=PAID`, paginated) |
+| GET | /api/orders/<order_number>/ | Order details |
+| GET | /api/orders/<order_number>/tracking/ | Status timeline |
+| POST | /api/orders/<order_number>/cancel/ | Cancel an unpaid order |
+| POST | /api/orders/<order_number>/status/ | Admin: PROCESSING / SHIPPED / DELIVERED |
+| POST | /api/payments/ | Start payment `{order_number, method}` |
+| GET | /api/payments/<id>/ and `/receipt/` | Payment status and receipt |
+| POST | /api/payments/webhook/ | Gateway callback (HMAC-signed, no JWT) |
+
+Unpaid orders expire after `ORDER_PAYMENT_WINDOW_MINUTES` (default 30): `python manage.py expire_orders`.
+Dev payment simulation: `python manage.py simulate_payment <reference> [--outcome failure]`.
+Set `PAYMENT_WEBHOOK_SECRET` in `.env`.
