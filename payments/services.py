@@ -8,7 +8,6 @@ from rest_framework.exceptions import NotFound
 
 from orders.exceptions import InvalidOrderState
 from orders.models import Order
-from orders.notifications import send_order_confirmation
 from orders.services import transition
 
 from .gateways import get_gateway
@@ -106,8 +105,6 @@ def _handle_success(payment, event):
         payment.save(update_fields=['status', 'receipt_number', 'completed_at'])
         transition(order, Order.Status.PAID, note=f"Payment {payment.provider_reference} received")
 
-        order_id = order.pk
-        transaction.on_commit(lambda: send_order_confirmation(order_id))
         return 'processed'
 
     # The order expired or was cancelled while the customer was paying

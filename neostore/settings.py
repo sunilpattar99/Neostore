@@ -221,3 +221,10 @@ ORDER_PAYMENT_WINDOW_MINUTES = config('ORDER_PAYMENT_WINDOW_MINUTES', default=30
 PAYMENT_GATEWAY = config('PAYMENT_GATEWAY', default='mock')
 PAYMENT_WEBHOOK_SECRET = config('PAYMENT_WEBHOOK_SECRET', default='dev-webhook-secret-change-me')
 DEFAULT_FROM_EMAIL = 'NeoStore <no-reply@neostore.com>'
+
+CELERY_BEAT_SCHEDULE = {
+    'expire-unpaid-orders': {
+        'task': 'orders.expire_unpaid_orders',
+        'schedule': 60.0,        # seconds
+    },
+}
