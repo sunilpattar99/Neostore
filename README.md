@@ -73,3 +73,12 @@ No Redis handy? Set `CELERY_TASK_ALWAYS_EAGER=True` in `.env` and tasks run inli
 - `GET /api/notifications/` - my notification history (`?status=`, `?event_type=`)
 - `EVENT_BACKEND=kafka` + `python manage.py consume_events` switches the transport to Kafka.
 - Unpaid orders expire automatically via Celery beat (`orders.expire_unpaid_orders`, every 60s).
+
+### Search
+On PostgreSQL, `?search=` uses ranked full-text search (stemming, name weighted above description,
+`"phrase"` and `-exclude` syntax) backed by a GIN index. On SQLite it falls back to `icontains`.
+```
+python manage.py seed_bulk --count 100000
+python manage.py bench_search --explain
+python manage.py rebuild_search      # after any bulk import
+```
