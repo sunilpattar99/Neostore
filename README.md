@@ -82,3 +82,9 @@ python manage.py seed_bulk --count 100000
 python manage.py bench_search --explain
 python manage.py rebuild_search      # after any bulk import
 ```
+
+## Production hardening
+- `GET /api/health/` returns 200 `ok`/`degraded`, or 503 if the database is down
+- Auth endpoints are limited to 10 requests/min per client; other endpoints 60/min anonymous, 300/min per user
+- All configuration comes from the environment (see `.env.docker.example`); the app refuses to start without `SECRET_KEY` when `DEBUG=False`
+- `python manage.py check --deploy` documents the security posture
