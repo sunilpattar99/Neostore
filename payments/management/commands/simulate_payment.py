@@ -21,8 +21,8 @@ class Command(BaseCommand):
         parser.add_argument('--amount', default=None, help="override amount to test tampering")
 
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError("Refusing to run with DEBUG=False.")
+        if not (settings.DEBUG or settings.PAYMENT_GATEWAY == 'mock'):
+            raise CommandError("Refusing to run: only for DEBUG or the mock gateway.")
 
         payment = Payment.objects.filter(provider_reference=options['reference']).first()
         if payment is None:

@@ -17,10 +17,14 @@ from .serializers import (
 from django.db import transaction
 from notifications.events import publish_on_commit
 
+from django.conf import settings
+
 User = get_user_model()
 
 
 class RegisterView(generics.CreateAPIView):
+    throttle_scope = 'auth'
+
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
@@ -32,6 +36,7 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(TokenObtainPairView):
+    throttle_scope = 'auth'
     permission_classes = [permissions.AllowAny]
 
 
@@ -44,6 +49,7 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
 
 class PasswordResetRequestView(APIView):
+    throttle_scope = 'auth'
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
@@ -59,7 +65,9 @@ class PasswordResetRequestView(APIView):
 
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
-        reset_link = f"http://localhost:8000/api/users/reset-password-confirm/?uid={uid}&token={token}"
+        reset_link = (
+            f"{settings.SITE_URL}/api/users/reset-password-confirm/?uid={uid}&token={token}"
+        )
 
         send_mail(
             subject="NeoStore Password Reset",
@@ -71,6 +79,7 @@ class PasswordResetRequestView(APIView):
 
 
 class PasswordResetConfirmView(APIView):
+    throttle_scope = 'auth'
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
