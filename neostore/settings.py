@@ -137,6 +137,17 @@ DATABASES = {
     }
 }
 
+if config('DB_ENGINE', default='sqlite') == 'postgres':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': config('DB_NAME', default='neostore'),
+            'USER': config('DB_USER', default='neostore'),
+            'PASSWORD': config('DB_PASSWORD', default='neostore'),
+            'HOST': config('DB_HOST', default='localhost'),
+            'PORT': config('DB_PORT', default='5432'),
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
