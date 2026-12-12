@@ -55,3 +55,21 @@ Benchmark: `python manage.py bench_cart`
 Unpaid orders expire after `ORDER_PAYMENT_WINDOW_MINUTES` (default 30): `python manage.py expire_orders`.
 Dev payment simulation: `python manage.py simulate_payment <reference> [--outcome failure]`.
 Set `PAYMENT_WEBHOOK_SECRET` in `.env`.
+
+## Async processing & notifications
+Run alongside `runserver` (add `-P solo` to the worker on Windows):
+```
+celery -A neostore worker -l info
+celery -A neostore beat -l info
+```
+No Redis handy? Set `CELERY_TASK_ALWAYS_EAGER=True` in `.env` and tasks run inline.
+
+| Event | Email |
+|---|---|
+| user.registered | Welcome |
+| order.placed / paid / shipped / delivered / cancelled | One email each |
+| order.processing | Published, no email |
+
+- `GET /api/notifications/` - my notification history (`?status=`, `?event_type=`)
+- `EVENT_BACKEND=kafka` + `python manage.py consume_events` switches the transport to Kafka.
+- Unpaid orders expire automatically via Celery beat (`orders.expire_unpaid_orders`, every 60s).
