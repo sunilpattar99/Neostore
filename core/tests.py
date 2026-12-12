@@ -1,6 +1,3 @@
-from django.test import TestCase
-
-# Create your tests here.
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
