@@ -2,7 +2,8 @@ from django.db import models
 
 # Create your models here.
 from django.utils.text import slugify
-
+from django.contrib.postgres.search import SearchVectorField
+from .search import product_search_vector, search_supported
 
 def _generate_unique_slug(model_cls, value, instance_pk=None):
     """Build a slug from `value`, appending -2, -3... if it already exists."""
@@ -52,6 +53,7 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    search_vector = SearchVectorField(null=True, editable=False)
 
     class Meta:
         ordering = ['-created_at']
@@ -65,6 +67,12 @@ class Product(models.Model):
         if not self.slug:
             self.slug = _generate_unique_slug(Product, self.name, self.pk)
         super().save(*args, **kwargs)
+
+        # Skip the extra UPDATE when only stock/price changed (e.g. order processing)
+        update_fields = kwargs.get('update_fields')
+        text_changed = update_fields is None or {'name', 'description'} & set(update_fields)
+        if search_supported() and text_changed:
+            Product.objects.filter(pk=self.pk).update(search_vector=product_search_vector())
 
     @property
     def in_stock(self):
