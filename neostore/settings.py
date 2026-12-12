@@ -228,3 +228,7 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': 60.0,        # seconds
     },
 }
+
+if TESTING:
+    # Fast hasher for tests only; production keeps Django's strong default
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
