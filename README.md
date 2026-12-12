@@ -88,3 +88,13 @@ python manage.py rebuild_search      # after any bulk import
 - Auth endpoints are limited to 10 requests/min per client; other endpoints 60/min anonymous, 300/min per user
 - All configuration comes from the environment (see `.env.docker.example`); the app refuses to start without `SECRET_KEY` when `DEBUG=False`
 - `python manage.py check --deploy` documents the security posture
+
+## Running with Docker
+```
+cp .env.docker.example .env.docker            # then edit the secrets
+docker compose --profile local up --build -d  # app + postgres + redis + mailpit + nginx
+```
+App: http://localhost:8080  |  Email inbox: http://localhost:8025
+
+On AWS (database = RDS), run without `--profile local`; see `deploy/`.
+CI runs the test suite on PostgreSQL for every push (`.github/workflows/ci.yml`).
