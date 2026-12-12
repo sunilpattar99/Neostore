@@ -16,6 +16,8 @@ from catalog.models import Product
 from .exceptions import CheckoutExpired, InvalidOrderState
 from .models import Order, OrderItem, OrderStatusHistory
 
+from notifications.events import publish_on_commit
+
 # ---------- state machine ----------
 ALLOWED_TRANSITIONS = {
     'PENDING_PAYMENT': {'PAID', 'CANCELLED'},
@@ -55,6 +57,7 @@ def transition(order, new_status, *, changed_by=None, note=''):
         order=order, from_status=previous, to_status=new_status,
         note=note, changed_by=changed_by,
     )
+    publish_on_commit(f"order.{new_status.lower()}", order_id=order.pk)
 
 
 # ---------- helpers ----------
@@ -152,6 +155,8 @@ def create_order_from_checkout(user, checkout_id):
 
         draft.status = CheckoutDraft.Status.CONVERTED
         draft.save(update_fields=['status'])
+        
+        publish_on_commit('order.placed', order_id=order.pk)
 
         # Remove only what was ordered; anything added after checkout stays in the cart
         CartItem.objects.filter(cart__user=user, product_id__in=product_ids).delete()

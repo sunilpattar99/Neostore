@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from decouple import config
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'payments',
+    'notifications',
 ]
 
 MIDDLEWARE = [
@@ -77,7 +79,32 @@ SIMPLE_JWT = {
 CORS_ALLOW_ALL_ORIGINS = True  # tighten before deployment
 
 # Email (console backend for dev — swap to SMTP later)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+#EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# ---------- Email (console by default; set EMAIL_* in .env for real SMTP) ----------
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = config('EMAIL_HOST', default='localhost')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+
+# ---------- Background tasks (Celery) ----------
+TESTING = 'test' in sys.argv
+
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://127.0.0.1:6379/0')  # cache uses db 1
+# Eager = run tasks inline, with no worker or Redis needed. Always on in tests.
+CELERY_TASK_ALWAYS_EAGER = TESTING or config('CELERY_TASK_ALWAYS_EAGER', default=False, cast=bool)
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_ACKS_LATE = True              # re-run a task if the worker dies mid-way
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1     # fair scheduling for slow tasks
+CELERY_TASK_TIME_LIMIT = 120
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
+# ---------- Domain events ----------
+EVENT_BACKEND = config('EVENT_BACKEND', default='celery')   # 'celery' or 'kafka'
+KAFKA_BOOTSTRAP_SERVERS = config('KAFKA_BOOTSTRAP_SERVERS', default='localhost:9092')
+KAFKA_EVENTS_TOPIC = config('KAFKA_EVENTS_TOPIC', default='neostore.events')
+
 FRONTEND_RESET_URL = "http://localhost:8000/api/users/reset-password-confirm/"
 
 ROOT_URLCONF = 'neostore.urls'
@@ -110,6 +137,17 @@ DATABASES = {
     }
 }
 
+if config('DB_ENGINE', default='sqlite') == 'postgres':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': config('DB_NAME', default='neostore'),
+            'USER': config('DB_USER', default='neostore'),
+            'PASSWORD': config('DB_PASSWORD', default='neostore'),
+            'HOST': config('DB_HOST', default='localhost'),
+            'PORT': config('DB_PORT', default='5432'),
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -194,3 +232,14 @@ ORDER_PAYMENT_WINDOW_MINUTES = config('ORDER_PAYMENT_WINDOW_MINUTES', default=30
 PAYMENT_GATEWAY = config('PAYMENT_GATEWAY', default='mock')
 PAYMENT_WEBHOOK_SECRET = config('PAYMENT_WEBHOOK_SECRET', default='dev-webhook-secret-change-me')
 DEFAULT_FROM_EMAIL = 'NeoStore <no-reply@neostore.com>'
+
+CELERY_BEAT_SCHEDULE = {
+    'expire-unpaid-orders': {
+        'task': 'orders.expire_unpaid_orders',
+        'schedule': 60.0,        # seconds
+    },
+}
+
+if TESTING:
+    # Fast hasher for tests only; production keeps Django's strong default
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

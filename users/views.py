@@ -14,6 +14,9 @@ from .serializers import (
     PasswordResetRequestSerializer, PasswordResetConfirmSerializer,
 )
 
+from django.db import transaction
+from notifications.events import publish_on_commit
+
 User = get_user_model()
 
 
@@ -21,6 +24,11 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            user = serializer.save()
+            publish_on_commit('user.registered', user_id=user.pk)
 
 
 class LoginView(TokenObtainPairView):
